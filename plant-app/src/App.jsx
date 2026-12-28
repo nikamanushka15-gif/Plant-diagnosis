@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { supabase } from './supabaseClient'
 import Login from './Login'
+import ResetPassword from './ResetPassword'
 import HomeDashboard from './HomeDashboard'
 import PlantScan from './PlantScan'
 import Reminders from './Reminders'
@@ -47,9 +48,45 @@ const MORE_SUB_TABS = new Set([
   'profile',
 ])
 
+function readInitialRecoveryState() {
+  if (typeof window === 'undefined') {
+    return { isRecovery: false, errorMessage: '', shouldCleanUrl: false }
+  }
+  const hash = window.location.hash.startsWith('#')
+    ? window.location.hash.slice(1)
+    : window.location.hash
+  const hashParams = new URLSearchParams(hash)
+  const searchParams = new URLSearchParams(window.location.search)
+
+  const errCode = hashParams.get('error') || searchParams.get('error')
+  const errDesc =
+    hashParams.get('error_description') || searchParams.get('error_description')
+
+  if (errCode || errDesc) {
+    const cleanDesc = errDesc
+      ? errDesc.replace(/\+/g, ' ')
+      : 'This password reset link is invalid or has expired.'
+    return {
+      isRecovery: false,
+      errorMessage: `${cleanDesc} Please request a new reset link.`,
+      shouldCleanUrl: true,
+    }
+  }
+
+  const isRecovery = hashParams.get('type') === 'recovery'
+  return { isRecovery, errorMessage: '', shouldCleanUrl: false }
+}
+
 function App() {
+  const [initialRecovery] = useState(readInitialRecoveryState)
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(
+    initialRecovery.isRecovery
+  )
+  const [recoveryError, setRecoveryError] = useState(
+    initialRecovery.errorMessage
+  )
   const [activeTab, setActiveTab] = useState('home')
   const [gardenRefreshKey, setGardenRefreshKey] = useState(0)
   const [remindersRefreshKey, setRemindersRefreshKey] = useState(0)
@@ -82,7 +119,15 @@ function App() {
         setLoading(false)
       })
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    if (initialRecovery.shouldCleanUrl) {
+      window.history.replaceState({}, document.title, window.location.pathname)
+    }
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true)
+        setRecoveryError('')
+      }
       setUser(session?.user ?? null)
     })
 
@@ -90,7 +135,7 @@ function App() {
       active = false
       listener.subscription.unsubscribe()
     }
-  }, [])
+  }, [initialRecovery.shouldCleanUrl])
 
   // Load user's profile & private avatar signed URL (fails silently if table not created yet)
   useEffect(() => {
@@ -202,7 +247,33 @@ function App() {
     )
   }
 
-  if (!user) return <Login onLogin={setUser} />
+  if (isPasswordRecovery) {
+    return (
+      <ResetPassword
+        onDone={() => {
+          setIsPasswordRecovery(false)
+          setRecoveryError('')
+        }}
+        onCancel={() => {
+          setIsPasswordRecovery(false)
+          setRecoveryError('')
+          setUser(null)
+          setProfile(null)
+          setAvatarUrl('')
+        }}
+      />
+    )
+  }
+
+  if (!user) {
+    return (
+      <Login
+        onLogin={setUser}
+        initialError={recoveryError}
+        onClearInitialError={() => setRecoveryError('')}
+      />
+    )
+  }
 
   const isInsideMore = MORE_SUB_TABS.has(activeTab)
   const isWideView =

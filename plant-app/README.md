@@ -1,8 +1,82 @@
 # My Garden
 
-A mobile-first home gardening web app built for Indian homes. It helps you identify plants, diagnose plant problems, track care reminders and plant health over time, search 50 common Indian garden plants in Marathi or English, get weather-based care tips, chat with a gardening assistant, and find nearby nurseries.
+> **Live Demo:** _Coming soon — replace with your deployed Vercel URL (for example: `https://your-app-name.vercel.app`)_
 
-All app text is in simple English, while plant search and the plant assistant support Marathi (Devanagari and Romanized Marathi) as well as English.
+## Problem Statement
+
+Home gardeners in India often juggle multiple websites and apps to identify plants, understand leaf problems, track watering and fertilising schedules, find nearby nurseries, and get care tips that suit Indian weather. Reliable information in Marathi (both Devanagari and English letters) is also hard to find in one place. **My Garden** solves this by bringing plant care essentials into one simple, mobile-first web app powered by free services.
+
+A mobile-first home gardening web app built for Indian homes. All app text is in simple English, while plant search and the plant assistant support Marathi (Devanagari and Romanized Marathi) as well as English.
+
+---
+
+## Screenshots
+
+_Add your real screenshots to the `docs/screenshots/` folder at the repository root using the filenames below so GitHub displays them automatically._
+
+| Home Dashboard | Plant Scan & Diagnosis |
+| --- | --- |
+| ![Home Dashboard](../docs/screenshots/home-dashboard.png) | ![Plant Scan](../docs/screenshots/plant-scan.png) |
+
+| My Garden & Health Timeline | Care Reminders |
+| --- | --- |
+| ![My Garden](../docs/screenshots/my-garden.png) | ![Care Reminders](../docs/screenshots/care-reminders.png) |
+
+| Plant Search & Quiz | Plant Chat (Marathi / English) |
+| --- | --- |
+| ![Plant Search](../docs/screenshots/plant-search.png) | ![Plant Chat](../docs/screenshots/plant-chat.png) |
+
+| Nearby Nurseries Map | Mobile View |
+| --- | --- |
+| ![Nearby Nurseries](../docs/screenshots/nearby-nurseries.png) | ![Mobile View](../docs/screenshots/mobile-view.png) |
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  User["User (Mobile / Desktop Browser)"] --> React["React + Vite + Tailwind App (PWA)"]
+
+  subgraph Supabase["Supabase"]
+    Auth["Supabase Auth"]
+    DB["Postgres Database (RLS)"]
+    Storage["Private Storage Buckets"]
+    subgraph EdgeFunctions["Edge Functions (Logged-in User Required)"]
+      EFChat["plant-chat (Live)"]
+      EFScan["plant-identify (Planned deploy)"]
+      EFSearch["perenual-proxy (Planned deploy)"]
+    end
+  end
+
+  subgraph ExternalAPIs["External Free APIs & Links"]
+    Gemini["Google Gemini API"]
+    Kindwise["Kindwise / Plant.id v3 API"]
+    Perenual["Perenual API v2"]
+    OpenMeteo["Open-Meteo Weather & Geocoding"]
+    Wiki["Wikipedia / Wikimedia Commons"]
+    Maps["OpenStreetMap, Overpass & OSRM"]
+    Links["WhatsApp & Nurserylive Links"]
+  end
+
+  React --> Auth
+  React --> DB
+  React --> Storage
+
+  React --> EFChat
+  React --> EFScan
+  React --> EFSearch
+
+  EFChat --> DB
+  EFChat --> Gemini
+  EFScan --> Kindwise
+  EFSearch --> Perenual
+
+  React --> OpenMeteo
+  React --> Wiki
+  React --> Maps
+  React --> Links
+```
 
 ---
 
@@ -218,3 +292,15 @@ npm run preview
 Open the local URL shown by Vite (usually `http://localhost:5173`).
 
 > **Note:** In development mode, the app automatically unregisters any old service worker so you always see the latest changes. The service worker registers in production builds only.
+
+---
+
+## Future Scope
+
+- Deploy `plant-identify` and `perenual-proxy` Edge Functions to live Supabase and verify them end-to-end with real API secrets.
+- Add automated unit and end-to-end tests for core utilities and user flows.
+- Split the Vite bundle (lazy-load secondary screens) to reduce the main JS chunk size.
+- Add Web Push notifications so reminders can notify users even when the browser tab is closed.
+- Support offline editing and automatic sync for reminders and diary entries.
+- Expand the built-in Indian home garden plant dataset beyond 50 plants.
+- Add an optional full Marathi interface translation toggle (beyond plant search and the chatbot).

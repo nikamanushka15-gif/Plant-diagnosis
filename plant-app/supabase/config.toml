@@ -1,0 +1,17 @@
+[functions.plant-identify]
+enabled = true
+verify_jwt = true
+import_map = "./functions/plant-identify/deno.json"
+entrypoint = "./functions/plant-identify/index.ts"
+
+[functions.perenual-proxy]
+enabled = true
+verify_jwt = true
+import_map = "./functions/perenual-proxy/deno.json"
+entrypoint = "./functions/perenual-proxy/index.ts"
+
+[functions.plant-chat]
+enabled = true
+verify_jwt = true
+import_map = "./functions/plant-chat/deno.json"
+entrypoint = "./functions/plant-chat/index.ts"

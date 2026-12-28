@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@theme {
+  /* Requested botanical palette */
+  --color-forest: #183f32;
+  --color-forest-dark: #112d24;
+  --color-leaf: #527b60;
+  --color-leaf-hover: #42654e;
+  --color-sage: #e4ece2;
+  --color-sage-strong: #b8cbb4;
+  --color-linen: #f6f3e9;
+  --color-surface: #ffffff;
+  --color-border-soft: #e2e5db;
+  --color-gold: #c69a65;
+  --color-gold-soft: #f6eee1;
+  --color-terracotta: #b85c38;
+  --color-terracotta-soft: #f7eae4;
+  --color-amber-warm: #c69a65;
+  --color-amber-soft: #f6eee1;
+  --color-bark: #24352c;
+  --color-moss: #54665b;
+
+  /* Requested typography */
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "DM Serif Display", ui-serif, Georgia, Cambria, serif;
+}
+
+/* Base typography & smooth mobile rendering */
+html,
+body {
+  background-color: var(--color-linen);
+  color: var(--color-bark);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+button,
+nav a,
+nav button {
+  font-weight: 500;
+}
+
+/* Mobile safe-area spacing helpers */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Crisp botanical white cards (16-22px radius, soft subtle shadows) */
+.garden-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  box-shadow: 0 2px 12px rgba(24, 63, 50, 0.05);
+}
+
+.garden-card-hover {
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.garden-card-hover:hover {
+  border-color: var(--color-sage-strong);
+  box-shadow: 0 10px 26px rgba(24, 63, 50, 0.09);
+  transform: translateY(-2px);
+}
+
+/* Hide scrollbars cleanly for horizontal mobile carousels */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Keep Leaflet map controls beneath app sticky header/bottom nav */
+.leaflet-container {
+  z-index: 0;
+  font-family: var(--font-sans);
+}
+
+/* Clearly visible, touch-friendly Close (×) button on Leaflet map popups */
+.leaflet-container a.leaflet-popup-close-button {
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background-color: var(--color-linen);
+  color: var(--color-forest);
+  border: 1px solid var(--color-border-soft);
+  font-size: 20px;
+  line-height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.leaflet-container a.leaflet-popup-close-button:hover {
+  background-color: var(--color-forest);
+  color: #ffffff;
+}
+
+.leaflet-popup-content {
+  padding-right: 26px;
+}

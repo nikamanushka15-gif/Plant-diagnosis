@@ -1,0 +1,19 @@
+{
+  "name": "My Garden — Home Gardening App",
+  "short_name": "My Garden",
+  "description": "Plant scan & disease diagnosis, 50 Indian garden plants, care reminders, health timeline, weather tips, and Marathi/English assistant.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f3e9",
+  "theme_color": "#183f32",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

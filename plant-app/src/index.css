@@ -31,7 +31,7 @@ body {
   background-color: var(--color-linen);
   color: var(--color-bark);
   font-family: var(--font-sans);
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
 }
 

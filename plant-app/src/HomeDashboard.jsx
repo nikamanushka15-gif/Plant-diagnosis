@@ -65,7 +65,7 @@ function SpotlightPlantCard({ plant, onSelect }) {
       onClick={() => onSelect(plant)}
       className="garden-card garden-card-hover w-full rounded-[20px] overflow-hidden text-left flex flex-col sm:flex-row lg:flex-col h-full"
     >
-      <div className="relative w-full sm:w-44 lg:w-full aspect-[4/3] bg-sage flex items-center justify-center overflow-hidden shrink-0">
+      <div className="relative w-full sm:w-44 lg:w-full aspect-[4/3] lg:aspect-[16/9] bg-sage flex items-center justify-center overflow-hidden shrink-0">
         {imgUrl ? (
           <img
             src={imgUrl}
@@ -80,22 +80,22 @@ function SpotlightPlantCard({ plant, onSelect }) {
           Featured Plant
         </span>
       </div>
-      <div className="p-5 flex flex-col flex-1 justify-between">
+      <div className="p-4 flex flex-col flex-1 justify-between">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-gold">
             {plant.category}
           </p>
-          <h3 className="font-display text-xl font-normal text-forest mt-1 leading-snug">
+          <h3 className="font-display text-lg font-normal text-forest mt-0.5 leading-snug">
             {plant.englishName}
           </h3>
           <p className="text-xs text-moss mt-0.5">
             {plant.marathiName} · <span className="italic">{plant.scientificName}</span>
           </p>
-          <p className="text-xs text-bark/80 mt-2.5 line-clamp-2 leading-relaxed">
+          <p className="text-xs text-bark/80 mt-2 line-clamp-2 leading-relaxed">
             {plant.benefits}
           </p>
         </div>
-        <div className="mt-4 pt-3 border-t border-border-soft flex items-center justify-between text-xs font-medium text-forest">
+        <div className="mt-3 pt-2.5 border-t border-border-soft flex items-center justify-between text-xs font-medium text-forest">
           <span>View care guide</span>
           <ArrowUpRight className="w-4 h-4 text-leaf" />
         </div>
@@ -315,7 +315,7 @@ export default function HomeDashboard({
       {/* Editorial Welcome Header + My Garden Overview & Spotlight */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Welcome & Garden Overview */}
-        <section className="lg:col-span-8 bg-forest text-white rounded-[22px] p-6 sm:p-8 shadow-[0_10px_28px_rgba(24,63,50,0.14)] relative overflow-hidden flex flex-col justify-between">
+        <section className="lg:col-span-8 bg-forest text-white rounded-[22px] p-5 sm:p-6 shadow-[0_10px_28px_rgba(24,63,50,0.14)] relative overflow-hidden flex flex-col justify-center gap-5">
           <div className="absolute top-0 left-0 right-0 h-1 bg-gold/65" />
           <svg
             aria-hidden="true"
@@ -327,7 +327,7 @@ export default function HomeDashboard({
           </svg>
 
           <div className="relative z-10">
-            <p className="text-xs font-medium uppercase tracking-[0.16em] text-gold mb-2">
+            <p className="text-xs font-medium uppercase tracking-[0.16em] text-gold mb-1.5">
               {new Date().toLocaleDateString('en-IN', {
                 weekday: 'long',
                 day: 'numeric',
@@ -337,7 +337,7 @@ export default function HomeDashboard({
             <h2 className="font-display text-3xl sm:text-4xl font-normal leading-tight text-white">
               {getGreetingText(profile?.full_name)}
             </h2>
-            <p className="text-sm text-white/80 mt-2 max-w-lg leading-relaxed">
+            <p className="text-sm text-white/80 mt-1.5 max-w-lg leading-relaxed">
               {overdue.length > 0
                 ? `You have ${overdue.length} overdue and ${dueToday.length} task${dueToday.length === 1 ? '' : 's'} due today.`
                 : dueToday.length > 0
@@ -347,7 +347,7 @@ export default function HomeDashboard({
           </div>
 
           {/* Plant Health & Garden Statistics */}
-          <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-3 mt-7">
+          <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-3">
             <button
               type="button"
               onClick={() => onNavigate('garden')}
@@ -402,23 +402,28 @@ export default function HomeDashboard({
         )}
       </div>
 
-      {/* Weather / Gardening Tip + Upcoming Care */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div className="lg:col-span-5 space-y-5">
+      {/* Weather Tip + Care Streak & Badges (full-width balanced row) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div className={loading ? 'lg:col-span-12' : 'lg:col-span-5'}>
           <WeatherCareCard profileCity={profile?.city || ''} />
+        </div>
 
-          {!loading && (
+        {!loading && (
+          <div className="lg:col-span-7">
             <CareStreakCard
               reminders={reminders}
               plantCount={gardenPlants.length}
               compact
             />
-          )}
-        </div>
+          </div>
+        )}
+      </div>
 
-        <div className="lg:col-span-7 space-y-5">
+      {/* Upcoming Care + From Your Garden (full-width balanced row) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div className={gardenPlants.length > 0 ? 'lg:col-span-6' : 'lg:col-span-12'}>
           {/* Upcoming Care */}
-          <section className="garden-card rounded-[20px] p-5 sm:p-6">
+          <section className="garden-card rounded-[20px] p-5 sm:p-6 h-full">
             <div className="flex items-center justify-between gap-2 mb-4">
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-leaf">
@@ -509,10 +514,12 @@ export default function HomeDashboard({
               </div>
             )}
           </section>
+        </div>
 
-          {/* Your Garden Snapshot */}
-          {gardenPlants.length > 0 && (
-            <section className="garden-card rounded-[20px] p-5 sm:p-6">
+        {/* Your Garden Snapshot */}
+        {gardenPlants.length > 0 && (
+          <div className="lg:col-span-6">
+            <section className="garden-card rounded-[20px] p-5 sm:p-6 h-full">
               <div className="flex items-center justify-between gap-2 mb-4">
                 <div>
                   <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-leaf">
@@ -566,8 +573,8 @@ export default function HomeDashboard({
                 ))}
               </div>
             </section>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Quick Access Feature Cards */}

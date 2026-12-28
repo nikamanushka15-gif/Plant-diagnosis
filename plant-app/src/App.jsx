@@ -372,9 +372,11 @@ function App() {
           )}
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-white truncate">
-              {profile?.full_name?.trim() || 'Profile'}
+              {profile?.full_name?.trim() || 'My Profile'}
             </p>
-            <p className="text-[11px] text-white/65 truncate">{user.email}</p>
+            <p className="text-[11px] text-white/65 truncate">
+              {profile?.full_name?.trim() ? 'View profile' : 'Add your name'}
+            </p>
           </div>
         </button>
 
@@ -408,7 +410,7 @@ function App() {
       {/* Desktop Collapsible Deep Forest Sidebar Navigation */}
       <div
         aria-hidden={!desktopSidebarOpen}
-        className={`hidden md:block shrink-0 sticky top-0 h-screen z-40 overflow-hidden transition-[width,opacity,visibility] duration-300 ease-in-out ${
+        className={`hidden md:block shrink-0 sticky top-0 self-start h-screen z-40 overflow-hidden transition-[width,opacity,visibility] duration-300 ease-in-out ${
           desktopSidebarOpen
             ? 'w-64 lg:w-[268px] opacity-100 visible'
             : 'w-0 opacity-0 invisible pointer-events-none'
@@ -522,7 +524,7 @@ function App() {
         <main
           className={`flex-1 w-full ${containerWidth} mx-auto px-4 sm:px-6 lg:px-8 ${
             !desktopSidebarOpen ? 'md:pl-20' : ''
-          } py-5 sm:py-7 pb-36 md:pb-24 transition-[padding] duration-300 ease-in-out`}
+          } py-5 sm:py-7 pb-40 md:pb-28 transition-[padding] duration-300 ease-in-out`}
         >
           {authError && (
             <p className="mb-4 text-sm text-terracotta bg-terracotta-soft border border-terracotta/25 rounded-[16px] p-3">

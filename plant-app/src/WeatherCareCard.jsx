@@ -156,7 +156,7 @@ export default function WeatherCareCard({ profileCity = '' }) {
 
   return (
     <section
-      className={`rounded-[20px] border p-5 shadow-[0_2px_12px_rgba(24,63,50,0.05)] ${style.card}`}
+      className={`rounded-[20px] border p-5 h-full flex flex-col justify-between shadow-[0_2px_12px_rgba(24,63,50,0.05)] ${style.card}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">

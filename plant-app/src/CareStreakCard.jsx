@@ -10,7 +10,7 @@ export default function CareStreakCard({
     calculateCareStreak(reminders, plantCount)
 
   return (
-    <section className="garden-card rounded-[20px] p-5 w-full">
+    <section className="garden-card rounded-[20px] p-5 w-full h-full flex flex-col">
       <div className="flex items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2.5">
           <div className="w-10 h-10 rounded-[12px] bg-gold-soft text-gold flex items-center justify-center shrink-0">
@@ -56,7 +56,7 @@ export default function CareStreakCard({
 
       {/* Badges Grid */}
       <div
-        className={`grid gap-2 ${
+        className={`grid gap-2.5 mt-auto ${
           compact ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2 sm:grid-cols-3'
         }`}
       >
@@ -75,10 +75,10 @@ export default function CareStreakCard({
               }`}
             />
             <div className="min-w-0">
-              <p className="text-xs font-bold leading-tight truncate">
+              <p className="text-xs font-bold leading-snug break-words">
                 {badge.label}
               </p>
-              <p className="text-[10px] mt-0.5 leading-tight">
+              <p className="text-[11px] mt-0.5 leading-snug">
                 {badge.earned ? 'Earned' : badge.requirement}
               </p>
             </div>

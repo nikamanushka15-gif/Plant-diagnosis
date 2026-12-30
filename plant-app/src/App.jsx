@@ -12,7 +12,7 @@ import {
   Menu,
   X,
 } from 'lucide-react'
-import { supabase } from './supabaseClient'
+import { client } from './supabaseClient'
 import Login from './Login'
 import ResetPassword from './ResetPassword'
 import HomeDashboard from './HomeDashboard'
@@ -50,7 +50,7 @@ const MORE_SUB_TABS = new Set([
 
 function readInitialRecoveryState() {
   if (typeof window === 'undefined') {
-    return { isRecovery: false, errorMessage: '', shouldCleanUrl: false }
+    return { isRecovery: false, resetToken: '', errorMessage: '', shouldCleanUrl: false }
   }
   const hash = window.location.hash.startsWith('#')
     ? window.location.hash.slice(1)
@@ -68,13 +68,15 @@ function readInitialRecoveryState() {
       : 'This password reset link is invalid or has expired.'
     return {
       isRecovery: false,
+      resetToken: '',
       errorMessage: `${cleanDesc} Please request a new reset link.`,
       shouldCleanUrl: true,
     }
   }
 
-  const isRecovery = hashParams.get('type') === 'recovery'
-  return { isRecovery, errorMessage: '', shouldCleanUrl: false }
+  const resetToken = searchParams.get('token') || hashParams.get('token') || ''
+  const isRecovery = Boolean(resetToken) || hashParams.get('type') === 'recovery'
+  return { isRecovery, resetToken, errorMessage: '', shouldCleanUrl: false }
 }
 
 function App() {
@@ -84,6 +86,7 @@ function App() {
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(
     initialRecovery.isRecovery
   )
+  const [resetToken, setResetToken] = useState(initialRecovery.resetToken)
   const [recoveryError, setRecoveryError] = useState(
     initialRecovery.errorMessage
   )
@@ -101,7 +104,7 @@ function App() {
   useEffect(() => {
     let active = true
 
-    supabase.auth
+    client.auth
       .getSession()
       .then(({ data: { session }, error }) => {
         if (!active) return
@@ -115,7 +118,7 @@ function App() {
       .catch((err) => {
         if (!active) return
         console.error(err)
-        setAuthError('Could not connect to Supabase. Please check your internet and .env file.')
+        setAuthError('Could not connect to Neon Auth. Please check your internet and .env file.')
         setLoading(false)
       })
 
@@ -123,7 +126,7 @@ function App() {
       window.history.replaceState({}, document.title, window.location.pathname)
     }
 
-    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: listener } = client.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
         setIsPasswordRecovery(true)
         setRecoveryError('')
@@ -145,7 +148,7 @@ function App() {
     let active = true
 
     const loadProfile = async () => {
-      const { data, error } = await supabase
+      const { data, error } = await client
         .from('profiles')
         .select('*')
         .eq('user_id', user.id)
@@ -153,17 +156,9 @@ function App() {
 
       if (!active || error || !data) return
       setProfile(data)
-
-      if (data.avatar_path) {
-        const { data: signedData } = await supabase.storage
-          .from('avatars')
-          .createSignedUrl(data.avatar_path, 3600)
-        if (active && signedData?.signedUrl) {
-          setAvatarUrl(signedData.signedUrl)
-        }
-      } else {
-        setAvatarUrl('')
-      }
+      // Neon Data API does not include file storage; avatarUrl stays empty
+      // until an external image storage provider is connected.
+      setAvatarUrl('')
     }
 
     loadProfile()
@@ -202,7 +197,7 @@ function App() {
   const handleLogout = async () => {
     setMobileDrawerOpen(false)
     setAuthError('')
-    const { error } = await supabase.auth.signOut()
+    const { error } = await client.auth.signOut()
     if (error) {
       console.error(error)
       setAuthError('Could not log out. Please try again.')
@@ -250,12 +245,15 @@ function App() {
   if (isPasswordRecovery) {
     return (
       <ResetPassword
+        resetToken={resetToken}
         onDone={() => {
           setIsPasswordRecovery(false)
+          setResetToken('')
           setRecoveryError('')
         }}
         onCancel={() => {
           setIsPasswordRecovery(false)
+          setResetToken('')
           setRecoveryError('')
           setUser(null)
           setProfile(null)

@@ -20,7 +20,7 @@ import {
   CalendarDays,
   ArrowUpRight,
 } from 'lucide-react'
-import { supabase } from './supabaseClient'
+import { client } from './supabaseClient'
 import { getLocalDateString } from './useNotifications'
 import { INDIAN_PLANTS } from './data/indianPlants'
 import { useOpenPlantPhoto } from './wikimediaPhoto'
@@ -179,12 +179,12 @@ export default function HomeDashboard({
 
     const loadDashboard = async () => {
       const [remRes, gardenRes] = await Promise.all([
-        supabase
+        client
           .from('reminders')
           .select('*')
           .eq('user_id', user.id)
           .order('reminder_date', { ascending: true }),
-        supabase
+        client
           .from('my_garden')
           .select('*')
           .eq('user_id', user.id)
@@ -219,7 +219,7 @@ export default function HomeDashboard({
   const handleQuickDone = async (reminder) => {
     setMarkingId(reminder.id)
     setErrorMsg('')
-    const { error } = await completeReminderAndScheduleNext(supabase, reminder)
+    const { error } = await completeReminderAndScheduleNext(client, reminder)
 
     if (error) {
       console.error(error)

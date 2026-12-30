@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Eye, EyeOff, Sprout, Leaf, CheckCircle2, KeyRound } from 'lucide-react'
-import { supabase } from './supabaseClient'
+import { client } from './supabaseClient'
 
 function clearRecoveryUrl() {
   if (typeof window === 'undefined') return
@@ -9,7 +9,7 @@ function clearRecoveryUrl() {
   }
 }
 
-export default function ResetPassword({ onDone, onCancel }) {
+export default function ResetPassword({ resetToken = '', onDone, onCancel }) {
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showNewPassword, setShowNewPassword] = useState(false)
@@ -31,11 +31,35 @@ export default function ResetPassword({ onDone, onCancel }) {
       return
     }
 
+    if (!resetToken) {
+      setErrorMsg(
+        'Missing or expired reset token. Please go back to Login and request a new password reset link.'
+      )
+      return
+    }
+
     setLoading(true)
     try {
-      const { error } = await supabase.auth.updateUser({ password: newPassword })
+      // Neon Auth (Better Auth) requires its native resetPassword endpoint
+      // because SupabaseAuthAdapter.updateUser does not allow password updates.
+      const betterAuth = client.auth.getBetterAuthInstance?.()
+      if (!betterAuth || typeof betterAuth.resetPassword !== 'function') {
+        setErrorMsg(
+          'Password reset is not available in this auth client version. Please request a new reset link.'
+        )
+        setLoading(false)
+        return
+      }
+
+      const { error } = await betterAuth.resetPassword({
+        newPassword,
+        token: resetToken,
+      })
+
       if (error) {
-        setErrorMsg(error.message || 'Could not update password. Please request a new reset link.')
+        setErrorMsg(
+          error.message || 'Could not update password. Please request a new reset link.'
+        )
       } else {
         clearRecoveryUrl()
         setNewPassword('')
@@ -53,7 +77,7 @@ export default function ResetPassword({ onDone, onCancel }) {
     setLoading(true)
     setErrorMsg('')
     try {
-      await supabase.auth.signOut()
+      await client.auth.signOut()
     } catch (err) {
       console.error(err)
     }
@@ -98,21 +122,13 @@ export default function ResetPassword({ onDone, onCancel }) {
                   Password Updated
                 </h2>
                 <p className="text-sm text-moss mt-1.5">
-                  Your new password is saved. You can continue straight into My Garden.
+                  Your new password is saved. You can now log in with it.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onDone}
                 className="w-full min-h-[46px] bg-forest text-white font-semibold py-2.5 rounded-2xl hover:bg-forest-dark active:scale-[0.99] transition shadow-sm"
-              >
-                Go to My Garden
-              </button>
-              <button
-                type="button"
-                disabled={loading}
-                onClick={handleCancel}
-                className="text-sm text-leaf font-semibold underline hover:text-forest disabled:opacity-50"
               >
                 Back to Login
               </button>
@@ -222,7 +238,7 @@ export default function ResetPassword({ onDone, onCancel }) {
                   onClick={handleCancel}
                   className="text-leaf font-semibold underline hover:text-forest disabled:opacity-50"
                 >
-                  Cancel & Back to Login
+                  Cancel &amp; Back to Login
                 </button>
               </p>
             </>

@@ -9,8 +9,8 @@ import {
   RotateCcw,
   MessageSquareText,
 } from 'lucide-react'
-import { supabase } from './supabaseClient'
-import { getEdgeFunctionError } from './edgeFunctionUtils'
+import { client } from './supabaseClient'
+import { invokeApi, getEdgeFunctionError } from './edgeFunctionUtils'
 import { useVoiceSearch } from './useVoiceSearch'
 import { getLocalDateString } from './useNotifications'
 
@@ -88,7 +88,7 @@ export default function PlantChatbot({ user, preferredLanguage }) {
     let active = true
     const loadQuota = async () => {
       const today = getLocalDateString()
-      const { data, error } = await supabase
+      const { data, error } = await client
         .from('chat_usage')
         .select('message_count')
         .eq('user_id', user.id)
@@ -132,12 +132,10 @@ export default function PlantChatbot({ user, preferredLanguage }) {
     setSending(true)
 
     try {
-      const { data, error } = await supabase.functions.invoke('plant-chat', {
-        body: {
-          message: text,
-          languageMode,
-          history: historyPayload,
-        },
+      const { data, error } = await invokeApi('plant-chat', {
+        message: text,
+        languageMode,
+        history: historyPayload,
       })
 
       if (error) {

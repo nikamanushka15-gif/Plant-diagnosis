@@ -17,13 +17,13 @@ import {
   MicOff,
   X,
 } from 'lucide-react'
-import { supabase } from './supabaseClient'
+import { client } from './supabaseClient'
 import { resolveSearchTerm } from './plantAliases'
 import { prepareImageDataUrl } from './imageUtils'
 import { INDIAN_PLANTS, searchLocalPlants } from './data/indianPlants'
 import { useOpenPlantPhoto } from './wikimediaPhoto'
 import PlantReminderOffer from './PlantReminderOffer'
-import { getEdgeFunctionError } from './edgeFunctionUtils'
+import { invokeApi, getEdgeFunctionError } from './edgeFunctionUtils'
 import { useVoiceSearch } from './useVoiceSearch'
 
 const QUICK_SEARCHES = ['Tulsi', 'Rose', 'Mogra', 'Hibiscus', 'Mint', 'Aloe Vera']
@@ -296,11 +296,9 @@ export default function PlantSearch({
 
   const runPerenualFallback = async (rawTerm, labelForNoResult) => {
     const searchTerm = resolveSearchTerm(rawTerm)
-    const { data, error } = await supabase.functions.invoke('perenual-proxy', {
-      body: {
-        action: 'search',
-        query: searchTerm,
-      },
+    const { data, error } = await invokeApi('perenual-proxy', {
+      action: 'search',
+      query: searchTerm,
     })
     if (error) {
       const msg = await getEdgeFunctionError(error, 'Search failed. Please try again.')
@@ -351,15 +349,10 @@ export default function PlantSearch({
     try {
       const dataUrl = await prepareImageDataUrl(file)
 
-      const { data: idData, error: idError } = await supabase.functions.invoke(
-        'plant-identify',
-        {
-          body: {
-            image: dataUrl,
-            mode: 'identify',
-          },
-        }
-      )
+      const { data: idData, error: idError } = await invokeApi('plant-identify', {
+        image: dataUrl,
+        mode: 'identify',
+      })
 
       if (idError) {
         const msg = await getEdgeFunctionError(
@@ -429,11 +422,9 @@ export default function PlantSearch({
     setErrorMsg('')
 
     try {
-      const { data, error } = await supabase.functions.invoke('perenual-proxy', {
-        body: {
-          action: 'details',
-          plantId,
-        },
+      const { data, error } = await invokeApi('perenual-proxy', {
+        action: 'details',
+        plantId,
       })
       if (error) {
         const msg = await getEdgeFunctionError(error, 'Could not load plant details.')
@@ -453,7 +444,7 @@ export default function PlantSearch({
     setAddedMsg('')
     setAddErrorMsg('')
 
-    const { error } = await supabase.from('my_garden').insert({
+    const { error } = await client.from('my_garden').insert({
       user_id: user.id,
       plant_name: payload.plant_name,
       scientific_name: payload.scientific_name || '',

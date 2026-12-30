@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { Droplet, Leaf, Bell, Check, Loader2, ArrowRight, X, AlertCircle } from 'lucide-react'
-import { supabase } from './supabaseClient'
+import { client } from './supabaseClient'
 import {
   REPEAT_OPTIONS,
   toLocalDateString,
@@ -82,7 +82,7 @@ export default function PlantReminderOffer({
 
     setSaving(true)
     setErrorMsg('')
-    const { error } = await supabase.from('reminders').insert(rows)
+    const { error } = await client.from('reminders').insert(rows)
 
     if (error) {
       console.error(error)

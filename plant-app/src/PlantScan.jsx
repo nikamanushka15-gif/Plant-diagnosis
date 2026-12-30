@@ -17,8 +17,7 @@ import {
 } from './whatsappUtils'
 import { getLocalDateString } from './useNotifications'
 import { prepareImageDataUrl } from './imageUtils'
-import { supabase } from './supabaseClient'
-import { getEdgeFunctionError } from './edgeFunctionUtils'
+import { invokeApi, getEdgeFunctionError } from './edgeFunctionUtils'
 import { buildTreatmentSummary } from './healthStatus'
 import SaveScanToGarden from './SaveScanToGarden'
 
@@ -77,11 +76,9 @@ export default function PlantScan({
     try {
       const dataUrl = await prepareImageDataUrl(image)
 
-      const { data, error } = await supabase.functions.invoke('plant-identify', {
-        body: {
-          image: dataUrl,
-          mode: 'diagnose',
-        },
+      const { data, error } = await invokeApi('plant-identify', {
+        image: dataUrl,
+        mode: 'diagnose',
       })
 
       if (error) {

@@ -38,7 +38,7 @@ export async function prepareImageDataUrl(file) {
 
 /**
  * Compresses an image file on-device into a compact JPEG Blob before uploading
- * to Supabase Storage (free 1 GB tier).
+ * to cloud storage or sending to plant diagnosis APIs.
  */
 export async function compressImageToBlob(
   file,

@@ -24,6 +24,11 @@ self.addEventListener('activate', (event) => {
 function isNeverCached(url) {
   const host = url.hostname.toLowerCase()
   return (
+    url.pathname.startsWith('/api/') ||
+    host.includes('neon.tech') ||
+    host.includes('neon.build') ||
+    host.includes('neonauth') ||
+    host.includes('apirest') ||
     host.includes('supabase.co') ||
     host.includes('open-meteo.com') ||
     host.includes('overpass') ||
@@ -39,7 +44,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return
 
   const url = new URL(req.url)
-  // Strictly never cache private Supabase or dynamic API responses
+  // Strictly never cache private Neon / API responses
   if (url.origin !== self.location.origin || isNeverCached(url)) return
 
   // Network-first so UI updates always appear immediately; fall back to cache offline

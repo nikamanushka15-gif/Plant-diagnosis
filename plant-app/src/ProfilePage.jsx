@@ -12,11 +12,11 @@ import {
   AlertCircle,
   Trash2,
 } from 'lucide-react'
-import { supabase } from './supabaseClient'
-import { compressImageToBlob } from './imageUtils'
+import { client } from './supabaseClient'
 
-const AVATAR_BUCKET = 'avatars'
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp'])
+const STORAGE_PAUSED_MSG =
+  'Profile photo upload is temporarily paused after migrating to Neon (Neon Data API does not include file storage). Your other profile details save normally.'
 const SPACE_OPTIONS = [
   { value: 'indoor', label: 'Indoor' },
   { value: 'balcony', label: 'Balcony' },
@@ -67,11 +67,11 @@ export default function ProfilePage({
 
     const loadCounts = async () => {
       const [gardenRes, remRes] = await Promise.all([
-        supabase
+        client
           .from('my_garden')
           .select('id', { count: 'exact', head: true })
           .eq('user_id', user.id),
-        supabase
+        client
           .from('reminders')
           .select('id', { count: 'exact', head: true })
           .eq('user_id', user.id)
@@ -99,74 +99,9 @@ export default function ProfilePage({
       return
     }
 
-    setUploadingPhoto(true)
-    setErrorMsg('')
-    setSuccessMsg('')
-
-    try {
-      const { blob, mimeType, ext } = await compressImageToBlob(file, {
-        maxDim: 512,
-        quality: 0.8,
-      })
-
-      if (blob.size > 2 * 1024 * 1024) {
-        throw new Error('Photo is too large (max 2 MB).')
-      }
-
-      const newPath = `${user.id}/avatar-${Date.now()}.${ext}`
-      const { error: uploadErr } = await supabase.storage
-        .from(AVATAR_BUCKET)
-        .upload(newPath, blob, { contentType: mimeType, upsert: false })
-
-      if (uploadErr) {
-        throw new Error(formatError(uploadErr, 'Could not upload profile photo.'))
-      }
-
-      // Save avatar_path immediately in profiles table
-      const { data: savedRow, error: upsertErr } = await supabase
-        .from('profiles')
-        .upsert(
-          {
-            user_id: user.id,
-            full_name: fullName.trim(),
-            city: city.trim(),
-            preferred_language: preferredLanguage,
-            space_type: spaceType,
-            sunlight_hours:
-              sunlightHours === '' ? null : Number(sunlightHours),
-            avatar_path: newPath,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'user_id' }
-        )
-        .select()
-        .single()
-
-      if (upsertErr) {
-        await supabase.storage.from(AVATAR_BUCKET).remove([newPath])
-        throw new Error(formatError(upsertErr, 'Could not save photo to profile.'))
-      }
-
-      // Clean up old avatar file if replaced
-      if (avatarPath && avatarPath !== newPath) {
-        await supabase.storage.from(AVATAR_BUCKET).remove([avatarPath])
-      }
-
-      const { data: signedData } = await supabase.storage
-        .from(AVATAR_BUCKET)
-        .createSignedUrl(newPath, 3600)
-
-      const newSignedUrl = signedData?.signedUrl || ''
-      setAvatarPath(newPath)
-      setDisplayAvatarUrl(newSignedUrl)
-      setSuccessMsg('Profile photo updated!')
-      onProfileUpdated?.(savedRow, newSignedUrl)
-    } catch (err) {
-      console.error('Avatar upload error:', err)
-      setErrorMsg(err?.message || 'Could not update profile photo.')
-    }
-
     setUploadingPhoto(false)
+    setSuccessMsg('')
+    setErrorMsg(STORAGE_PAUSED_MSG)
   }
 
   const handleRemoveAvatar = async () => {
@@ -177,7 +112,7 @@ export default function ProfilePage({
     setSuccessMsg('')
 
     try {
-      const { data: savedRow, error: updateErr } = await supabase
+      const { data: savedRow, error: updateErr } = await client
         .from('profiles')
         .update({ avatar_path: null, updated_at: new Date().toISOString() })
         .eq('user_id', user.id)
@@ -188,7 +123,6 @@ export default function ProfilePage({
         throw new Error(formatError(updateErr, 'Could not remove photo.'))
       }
 
-      await supabase.storage.from(AVATAR_BUCKET).remove([avatarPath])
       setAvatarPath(null)
       setDisplayAvatarUrl('')
       setSuccessMsg('Profile photo removed.')
@@ -227,7 +161,7 @@ export default function ProfilePage({
       updated_at: new Date().toISOString(),
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await client
       .from('profiles')
       .upsert(payload, { onConflict: 'user_id' })
       .select()

@@ -77,8 +77,8 @@ export function suggestWaterIntervalDays(wateringText) {
  * Marks a reminder completed and, if it repeats, schedules the next single occurrence
  * in the existing `reminders` table without creating duplicates.
  */
-export async function completeReminderAndScheduleNext(supabase, reminder) {
-  const { error: updateError } = await supabase
+export async function completeReminderAndScheduleNext(client, reminder) {
+  const { error: updateError } = await client
     .from('reminders')
     .update({ completed: true })
     .eq('id', reminder.id)
@@ -100,7 +100,7 @@ export async function completeReminderAndScheduleNext(supabase, reminder) {
   const nextDate = addDaysToLocalDate(baseDate, repeatDays)
 
   // Guard against duplicates from quick double-taps
-  const { data: existing } = await supabase
+  const { data: existing } = await client
     .from('reminders')
     .select('id')
     .eq('user_id', reminder.user_id)
@@ -114,7 +114,7 @@ export async function completeReminderAndScheduleNext(supabase, reminder) {
     return { error: null, nextDate }
   }
 
-  const { error: insertError } = await supabase.from('reminders').insert({
+  const { error: insertError } = await client.from('reminders').insert({
     user_id: reminder.user_id,
     plant_name: reminder.plant_name,
     task: reminder.task,

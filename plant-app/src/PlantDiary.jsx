@@ -13,17 +13,16 @@ import {
   ScanLine,
   X,
 } from 'lucide-react'
-import { supabase } from './supabaseClient'
+import { client } from './supabaseClient'
 import { getLocalDateString } from './useNotifications'
-import { compressImageToBlob, formatBytes } from './imageUtils'
 import { HEALTH_STATUS_OPTIONS, getHealthStatusMeta } from './healthStatus'
 
-const BUCKET = 'plant-diary'
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const MAX_NOTE_LENGTH = 500
-const SIGNED_URL_TTL = 3600 // 1 hour
+const STORAGE_PAUSED_MSG =
+  'Photo upload is temporarily paused after migrating to Neon (Neon Data API does not include file storage). You can still save text notes and health status.'
 
-function formatSupabaseError(error, fallback) {
+function formatDbError(error, fallback) {
   if (!error) return fallback
   const parts = [error.code ? `[${error.code}]` : null, error.message || fallback].filter(Boolean)
   return parts.join(' — ')
@@ -96,7 +95,7 @@ export default function PlantDiary({ user, plant, onBack, onStatusChanged }) {
     let active = true
 
     const loadDiary = async () => {
-      const { data, error } = await supabase
+      const { data, error } = await client
         .from('plant_diary')
         .select('*')
         .eq('user_id', user.id)
@@ -107,7 +106,7 @@ export default function PlantDiary({ user, plant, onBack, onStatusChanged }) {
       if (!active) return
       if (error) {
         console.error('plant_diary fetch error:', error)
-        setErrorMsg(formatSupabaseError(error, 'Could not load health timeline.'))
+        setErrorMsg(formatDbError(error, 'Could not load health timeline.'))
         setLoading(false)
         return
       }
@@ -115,28 +114,9 @@ export default function PlantDiary({ user, plant, onBack, onStatusChanged }) {
       const rows = data || []
       setEntries(rows)
       setErrorMsg('')
-
-      const paths = rows.map((r) => r.photo_path).filter(Boolean)
-      if (paths.length > 0) {
-        const { data: urlData, error: urlErr } = await supabase.storage
-          .from(BUCKET)
-          .createSignedUrls(paths, SIGNED_URL_TTL)
-
-        if (!active) return
-        if (urlErr) {
-          console.error('plant-diary signed url error:', urlErr)
-        } else if (Array.isArray(urlData)) {
-          const map = {}
-          for (const item of urlData) {
-            if (item?.path && item?.signedUrl) {
-              map[item.path] = item.signedUrl
-            }
-          }
-          setSignedUrls(map)
-        }
-      } else {
-        setSignedUrls({})
-      }
+      // Neon Data API does not include file storage, so signed URLs are unavailable
+      // until an external storage provider is connected.
+      setSignedUrls({})
 
       setLoading(false)
     }
@@ -157,34 +137,8 @@ export default function PlantDiary({ user, plant, onBack, onStatusChanged }) {
       return
     }
 
-    setErrorMsg('')
+    setErrorMsg(STORAGE_PAUSED_MSG)
     setSuccessMsg('')
-    setCompressing(true)
-
-    try {
-      const { blob, mimeType, ext } = await compressImageToBlob(file, {
-        maxDim: 1080,
-        quality: 0.78,
-      })
-
-      if (blob.size > 5 * 1024 * 1024) {
-        throw new Error('Compressed photo is still over 5 MB. Please choose a smaller image.')
-      }
-
-      const previewUrl = URL.createObjectURL(blob)
-      setPreparedPhoto({
-        blob,
-        mimeType,
-        ext,
-        size: blob.size,
-        originalSize: file.size,
-        previewUrl,
-      })
-    } catch (err) {
-      console.error(err)
-      setErrorMsg(err?.message || 'Could not prepare photo.')
-    }
-
     setCompressing(false)
   }
 
@@ -214,23 +168,7 @@ export default function PlantDiary({ user, plant, onBack, onStatusChanged }) {
     let uploadedPath = null
 
     try {
-      if (preparedPhoto) {
-        const rand = Math.random().toString(36).slice(2, 8)
-        uploadedPath = `${user.id}/${plant.id}/${Date.now()}-${rand}.${preparedPhoto.ext}`
-
-        const { error: uploadError } = await supabase.storage
-          .from(BUCKET)
-          .upload(uploadedPath, preparedPhoto.blob, {
-            contentType: preparedPhoto.mimeType,
-            upsert: false,
-          })
-
-        if (uploadError) {
-          throw new Error(formatSupabaseError(uploadError, 'Photo upload failed.'))
-        }
-      }
-
-      const { error: insertError } = await supabase.from('plant_diary').insert({
+      const { error: insertError } = await client.from('plant_diary').insert({
         user_id: user.id,
         garden_plant_id: plant.id,
         entry_date: entryDate,
@@ -241,10 +179,7 @@ export default function PlantDiary({ user, plant, onBack, onStatusChanged }) {
       })
 
       if (insertError) {
-        if (uploadedPath) {
-          await supabase.storage.from(BUCKET).remove([uploadedPath])
-        }
-        throw new Error(formatSupabaseError(insertError, 'Could not save diary entry.'))
+        throw new Error(formatDbError(insertError, 'Could not save diary entry.'))
       }
 
       setNote('')
@@ -265,14 +200,14 @@ export default function PlantDiary({ user, plant, onBack, onStatusChanged }) {
   const handleUpdateStatus = async (entryId, nextStatus) => {
     setUpdatingStatusId(entryId)
     setErrorMsg('')
-    const { error } = await supabase
+    const { error } = await client
       .from('plant_diary')
       .update({ health_status: nextStatus })
       .eq('id', entryId)
 
     if (error) {
       console.error('Update status error:', error)
-      setErrorMsg(formatSupabaseError(error, 'Could not update status.'))
+      setErrorMsg(formatDbError(error, 'Could not update status.'))
     } else {
       setEntries((prev) =>
         prev.map((item) =>
@@ -290,20 +225,16 @@ export default function PlantDiary({ user, plant, onBack, onStatusChanged }) {
     setErrorMsg('')
     setSuccessMsg('')
 
-    const { error: delError } = await supabase
+    const { error: delError } = await client
       .from('plant_diary')
       .delete()
       .eq('id', entry.id)
 
     if (delError) {
       console.error(delError)
-      setErrorMsg(formatSupabaseError(delError, 'Could not delete entry.'))
+      setErrorMsg(formatDbError(delError, 'Could not delete entry.'))
       setDeletingId(null)
       return
-    }
-
-    if (entry.photo_path) {
-      await supabase.storage.from(BUCKET).remove([entry.photo_path])
     }
 
     setDeletingId(null)

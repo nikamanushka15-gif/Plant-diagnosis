@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Trash2, Droplet, Sun, Sprout, AlertCircle, Search, BookOpen, Plus } from 'lucide-react'
-import { supabase } from './supabaseClient'
+import { client } from './supabaseClient'
 import PlantDiary from './PlantDiary'
 import { getHealthStatusMeta } from './healthStatus'
 
@@ -46,7 +46,7 @@ export default function MyGarden({ user, refreshKey = 0, onGoToSearch }) {
     let active = true
 
     const loadGarden = async () => {
-      const { data, error } = await supabase
+      const { data, error } = await client
         .from('my_garden')
         .select('*')
         .eq('user_id', user.id)
@@ -61,7 +61,7 @@ export default function MyGarden({ user, refreshKey = 0, onGoToSearch }) {
         setErrorMsg('')
 
         // Best-effort fetch of latest health status per plant (safe if SQL not run yet)
-        const { data: statusRows, error: statusErr } = await supabase
+        const { data: statusRows, error: statusErr } = await client
           .from('plant_diary')
           .select('garden_plant_id, health_status, entry_date, created_at')
           .eq('user_id', user.id)
@@ -92,22 +92,9 @@ export default function MyGarden({ user, refreshKey = 0, onGoToSearch }) {
     if (!window.confirm(`Remove "${name}" from your garden?`)) return
     setErrorMsg('')
 
-    // Best-effort cleanup of private diary photos before cascading row delete
-    try {
-      const { data: diaryPhotos } = await supabase
-        .from('plant_diary')
-        .select('photo_path')
-        .eq('user_id', user.id)
-        .eq('garden_plant_id', id)
-      const paths = (diaryPhotos || []).map((d) => d.photo_path).filter(Boolean)
-      if (paths.length > 0) {
-        await supabase.storage.from('plant-diary').remove(paths)
-      }
-    } catch {
-      // If plant_diary isn't created yet, never block plant deletion
-    }
-
-    const { error } = await supabase.from('my_garden').delete().eq('id', id)
+    // Note: Neon Data API does not include file storage, so remote photo
+    // objects are not removed here. The linked plant_diary rows cascade on delete.
+    const { error } = await client.from('my_garden').delete().eq('id', id)
     if (error) {
       console.error(error)
       setErrorMsg('Could not remove plant. Please try again.')

@@ -1,13 +1,10 @@
 import { useState, useEffect } from 'react'
 import { BookmarkPlus, Check, Loader2, AlertCircle, Sprout } from 'lucide-react'
-import { supabase } from './supabaseClient'
+import { client } from './supabaseClient'
 import { getLocalDateString } from './useNotifications'
-import { compressImageToBlob } from './imageUtils'
 import { HEALTH_STATUS_OPTIONS } from './healthStatus'
 
-const BUCKET = 'plant-diary'
-
-function formatSupabaseError(error, fallback) {
+function formatDbError(error, fallback) {
   if (!error) return fallback
   const parts = [error.code ? `[${error.code}]` : null, error.message || fallback].filter(Boolean)
   return parts.join(' — ')
@@ -15,7 +12,7 @@ function formatSupabaseError(error, fallback) {
 
 export default function SaveScanToGarden({
   user,
-  imageFile,
+  imageFile: _imageFile,
   plantLabel,
   problemName,
   treatmentSummary,
@@ -37,7 +34,7 @@ export default function SaveScanToGarden({
     let active = true
 
     const loadGarden = async () => {
-      const { data, error } = await supabase
+      const { data, error } = await client
         .from('my_garden')
         .select('id, plant_name, scientific_name')
         .eq('user_id', user.id)
@@ -77,24 +74,9 @@ export default function SaveScanToGarden({
     let uploadedPath = null
 
     try {
-      if (imageFile) {
-        const { blob, mimeType, ext } = await compressImageToBlob(imageFile, {
-          maxDim: 1080,
-          quality: 0.78,
-        })
-        const rand = Math.random().toString(36).slice(2, 8)
-        uploadedPath = `${user.id}/${selectedPlantId}/${Date.now()}-${rand}.${ext}`
-
-        const { error: uploadErr } = await supabase.storage
-          .from(BUCKET)
-          .upload(uploadedPath, blob, { contentType: mimeType, upsert: false })
-
-        if (uploadErr) {
-          throw new Error(formatSupabaseError(uploadErr, 'Could not upload scan photo.'))
-        }
-      }
-
-      const { error: insertErr } = await supabase.from('plant_diary').insert({
+      // Note: Neon Data API does not include file storage, so the scan details
+      // (problem, treatment, status, date, note) are saved without uploading a photo file.
+      const { error: insertErr } = await client.from('plant_diary').insert({
         user_id: user.id,
         garden_plant_id: Number(selectedPlantId),
         entry_date: entryDate,
@@ -107,11 +89,8 @@ export default function SaveScanToGarden({
       })
 
       if (insertErr) {
-        if (uploadedPath) {
-          await supabase.storage.from(BUCKET).remove([uploadedPath])
-        }
         throw new Error(
-          formatSupabaseError(insertErr, 'Could not save scan to health timeline.')
+          formatDbError(insertErr, 'Could not save scan to health timeline.')
         )
       }
 

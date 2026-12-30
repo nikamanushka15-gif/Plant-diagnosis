@@ -11,7 +11,7 @@ import {
   Leaf,
   Scissors,
 } from 'lucide-react'
-import { supabase } from './supabaseClient'
+import { client } from './supabaseClient'
 import { useNotifications, getLocalDateString } from './useNotifications'
 import {
   REPEAT_OPTIONS,
@@ -73,12 +73,12 @@ export default function Reminders({ user, refreshKey = 0, onRemindersChanged }) 
 
     const loadReminders = async () => {
       const [{ data, error }, gardenCountRes] = await Promise.all([
-        supabase
+        client
           .from('reminders')
           .select('*')
           .eq('user_id', user.id)
           .order('reminder_date', { ascending: true }),
-        supabase
+        client
           .from('my_garden')
           .select('id', { count: 'exact', head: true })
           .eq('user_id', user.id),
@@ -116,7 +116,7 @@ export default function Reminders({ user, refreshKey = 0, onRemindersChanged }) 
 
     const finalTask = formatTaskWithRepeat(task.trim(), repeatDays)
 
-    const { error } = await supabase.from('reminders').insert({
+    const { error } = await client.from('reminders').insert({
       user_id: user.id,
       plant_name: plantName.trim(),
       task: finalTask,
@@ -144,7 +144,7 @@ export default function Reminders({ user, refreshKey = 0, onRemindersChanged }) 
 
     if (!reminder.completed) {
       const { error, nextDate } = await completeReminderAndScheduleNext(
-        supabase,
+        client,
         reminder
       )
       if (error) {
@@ -160,7 +160,7 @@ export default function Reminders({ user, refreshKey = 0, onRemindersChanged }) 
       return
     }
 
-    const { error } = await supabase
+    const { error } = await client
       .from('reminders')
       .update({ completed: false })
       .eq('id', reminder.id)
@@ -177,7 +177,7 @@ export default function Reminders({ user, refreshKey = 0, onRemindersChanged }) 
   const deleteReminder = async (id) => {
     if (!window.confirm('Delete this reminder?')) return
     setErrorMsg('')
-    const { error } = await supabase.from('reminders').delete().eq('id', id)
+    const { error } = await client.from('reminders').delete().eq('id', id)
     if (error) {
       console.error(error)
       setErrorMsg('Could not delete reminder.')

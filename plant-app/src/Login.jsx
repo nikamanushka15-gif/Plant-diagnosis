@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Eye, EyeOff, Sprout, Leaf } from 'lucide-react'
-import { supabase } from './supabaseClient'
+import { client } from './supabaseClient'
 
 export default function Login({ onLogin, initialError = '', onClearInitialError }) {
   const [mode, setMode] = useState('login') // 'login' | 'signup' | 'forgot'
@@ -41,7 +41,7 @@ export default function Login({ onLogin, initialError = '', onClearInitialError 
           setLoading(false)
           return
         }
-        const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
+        const { error } = await client.auth.resetPasswordForEmail(trimmedEmail, {
           redirectTo: window.location.origin,
         })
         if (error) {
@@ -57,7 +57,7 @@ export default function Login({ onLogin, initialError = '', onClearInitialError 
           setLoading(false)
           return
         }
-        const { data, error } = await supabase.auth.signUp({
+        const { data, error } = await client.auth.signUp({
           email: email.trim(),
           password,
         })
@@ -66,14 +66,14 @@ export default function Login({ onLogin, initialError = '', onClearInitialError 
         } else if (data?.session && data?.user) {
           onLogin(data.user)
         } else {
-          // Email confirmation is enabled in Supabase
+          // Email confirmation may be enabled in Neon Auth
           setInfoMsg(
             'Account created! Please check your email, click the confirmation link, and then log in.'
           )
           setMode('login')
         }
       } else {
-        const { data, error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await client.auth.signInWithPassword({
           email: email.trim(),
           password,
         })
